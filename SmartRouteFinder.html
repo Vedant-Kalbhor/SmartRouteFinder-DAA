@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Route Finder - Dijkstra Algorithm Visualizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --primary-dark: #3730a3;
+            --secondary: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            margin-bottom: 40px;
+        }
+
+        .app-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.025em;
+        }
+
+        .app-header p {
+            font-size: 1.125rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px 40px;
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 30px;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 24px;
+            border: 1px solid var(--border);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+
+        h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            background-color: #f1f5f9;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            background-color: white;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: white;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background-color: #f8fafc;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-accent {
+            background-color: #10b981;
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background-color: #059669;
+        }
+
+        .visualization-area {
+            position: relative;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .canvas-container {
+            flex-grow: 1;
+            position: relative;
+            min-height: 600px;
+            cursor: grab;
+        }
+
+        .canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .zoom-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: white;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+
+        .zoom-btn:hover {
+            background-color: #f8fafc;
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .legend {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            background: #f8fafc;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .result-panel {
+            margin-top: 24px;
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .result-panel.show {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .path-visualizer {
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            font-family: 'Outfit', sans-serif;
+            text-align: center;
+            border: 2px dashed var(--primary-light);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-card .val {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-card .lab {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                order: 2;
+            }
+            .visualization-area {
+                order: 1;
+                height: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <h1>🗺️ Smart Route Finder</h1>
+        <!-- <p>Expert-grade visualization of Dijkstra's Algorithm for optimal pathfinding in complex networks.</p> -->
+    </header>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="card">
+                <h2>⚙️ Configuration</h2>
+                
+                <div class="input-group">
+                    <label>Presets</label>
+                    <div class="btn-grid">
+                        <button class="btn-secondary" onclick="loadExample1()">🏙️ City Routes</button>
+                        <button class="btn-secondary" onclick="loadExample2()">🌐 Network</button>
+                    </div>
+                </div>
+
+                <div class="btn-grid">
+                    <div class="input-group">
+                        <label for="source">Source</label>
+                        <input type="text" id="source" value="A">
+                    </div>
+                    <div class="input-group">
+                        <label for="destination">Target</label>
+                        <input type="text" id="destination" value="F">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="nodes">Nodes List</label>
+                    <input type="text" id="nodes" placeholder="A, B, C..." value="A,B,C,D,E,F">
+                </div>
+
+                <div class="input-group">
+                    <label for="edges">Edges (Source-Target:Weight)</label>
+                    <input type="text" id="edges" placeholder="A-B:4, B-C:1..." value="A-B:4,A-C:2,B-C:1,B-D:5,C-D:8,C-E:10,D-E:2,D-F:6,E-F:3">
+                </div>
+
+                <button class="btn-primary" onclick="findShortestPath()">
+                    🚀 Calculate Shortest Path
+                </button>
+
+                <div class="btn-grid" style="margin-top: 12px; margin-bottom: 0;">
+                    <button class="btn-secondary" onclick="resetGraph()">🔄 Reset</button>
+                    <button class="btn-secondary" onclick="generateRandom()">🎲 Random</button>
+                </div>
+            </div>
+
+            <div class="result-panel" id="resultPanel">
+                <div class="card">
+                    <h2>🎯 Analysis Result</h2>
+                    <div class="path-visualizer" id="pathDisplay"></div>
+                    <div class="stats-grid" id="statsDisplay"></div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 16px; background-color: #fefce8; border-color: #fef08a;">
+                <p style="font-size: 0.85rem; color: #854d0e;">
+                    <strong>Dijkstra's Fact:</strong> It guaranteed to find the shortest path in graphs with non-negative edge weights. 
+                    Complexity: <strong>O((V+E) log V)</strong> using Fibonacci heaps.
+                </p>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="visualization-area">
+            <div class="canvas-container" id="canvasContainer">
+                <canvas id="graphCanvas"></canvas>
+                
+                <div class="zoom-controls">
+                    <button class="zoom-btn" onclick="zoom(1.2)" title="Zoom In">+</button>
+                    <button class="zoom-btn" onclick="zoom(0.8)" title="Zoom Out">−</button>
+                    <button class="zoom-btn" onclick="autoFit()" title="Reset View">⟲</button>
+                </div>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-item"><span class="dot" style="background: var(--primary);"></span> Standard Node</div>
+                <div class="legend-item"><span class="dot" style="background: var(--warning);"></span> Processing / Visited</div>
+                <div class="legend-item"><span class="dot" style="background: var(--success);"></span> Optimal Path</div>
+                <div class="legend-item" style="margin-left: auto; color: var(--text-muted); font-style: italic;">Drag to pan • Scroll to zoom</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DijkstraGraph {
+            constructor() {
+                this.nodes = [];
+                this.edges = [];
+                this.adjacencyList = new Map();
+            }
+
+            addNode(name) {
+                if (!this.nodes.find(n => n.name === name)) {
+                    this.nodes.push({ name, x: Math.random() * 500, y: Math.random() * 500 });
+                    this.adjacencyList.set(name, []);
+                }
+            }
+
+            addEdge(source, dest, weight) {
+                this.addNode(source);
+                this.addNode(dest);
+                
+                this.edges.push({ source, dest, weight });
+                
+                if (!this.adjacencyList.get(source).find(e => e.dest === dest)) {
+                    this.adjacencyList.get(source).push({ dest, weight });
+                }
+                if (!this.adjacencyList.get(dest).find(e => e.dest === source)) {
+                    this.adjacencyList.get(dest).push({ dest: source, weight });
+                }
+            }
+
+            dijkstra(source) {
+                const distances = new Map();
+                const previousNodes = new Map();
+                const unvisited = new Set(this.nodes.map(n => n.name));
+                const visited = [];
+
+                for (const node of this.nodes) {
+                    distances.set(node.name, Infinity);
+                }
+                distances.set(source, 0);
+
+                while (unvisited.size > 0) {
+                    let minNode = null;
+                    let minDist = Infinity;
+
+                    for (const node of unvisited) {
+                        if (distances.get(node) < minDist) {
+                            minDist = distances.get(node);
+                            minNode = node;
+                        }
+                    }
+
+                    if (minNode === null || minDist === Infinity) break;
+
+                    unvisited.delete(minNode);
+                    visited.push(minNode);
+
+                    for (const edge of this.adjacencyList.get(minNode)) {
+                        const alt = distances.get(minNode) + edge.weight;
+                        if (alt < distances.get(edge.dest)) {
+                            distances.set(edge.dest, alt);
+                            previousNodes.set(edge.dest, minNode);
+                        }
+                    }
+                }
+
+                return { distances, previousNodes, visited };
+            }
+
+            findPath(source, destination) {
+                const { distances, previousNodes, visited } = this.dijkstra(source);
+                const path = [];
+                let current = destination;
+
+                while (current !== undefined) {
+                    path.unshift(current);
+                    current = previousNodes.get(current);
+                }
+
+                if (path[0] !== source) {
+                    return { path: [], distance: Infinity, visited };
+                }
+
+                return { 
+                    path, 
+                    distance: distances.get(destination), 
+                    visited 
+                };
+            }
+
+            layoutCircle(width, height) {
+                if (this.nodes.length === 0) return;
+                const centerX = width / 2;
+                const centerY = height / 2;
+                const radius = Math.min(width, height) * 0.35;
+                const angleSlice = (2 * Math.PI) / this.nodes.length;
+
+                this.nodes.forEach((node, i) => {
+                    node.x = centerX + radius * Math.cos(i * angleSlice);
+                    node.y = centerY + radius * Math.sin(i * angleSlice);
+                });
+            }
+        }
+
+        let graph = new DijkstraGraph();
+        let lastResult = null;
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        let transform = {
+            x: 0,
+            y: 0,
+            scale: 1
+        };
+
+        let isDragging = false;
+        let lastMousePos = { x: 0, y: 0 };
+
+        function initCanvas() {
+            const resize = () => {
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+                if (!lastResult) autoFit();
+                draw();
+            };
+            window.addEventListener('resize', resize);
+            resize();
+        }
+
+        function zoom(factor) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            const newScale = transform.scale * factor;
+            if (newScale < 0.1 || newScale > 10) return;
+
+            // Zoom relative to center
+            transform.x = centerX - (centerX - transform.x) * factor;
+            transform.y = centerY - (centerY - transform.y) * factor;
+            transform.scale = newScale;
+            draw();
+        }
+
+        function autoFit() {
+            if (graph.nodes.length === 0) return;
+
+            // Get bounds
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            graph.nodes.forEach(n => {
+                minX = Math.min(minX, n.x);
+                minY = Math.min(minY, n.y);
+                maxX = Math.max(maxX, n.x);
+                maxY = Math.max(maxY, n.y);
+            });
+
+            const padding = 60;
+            const graphWidth = (maxX - minX) || 100;
+            const graphHeight = (maxY - minY) || 100;
+            
+            const scaleX = (canvas.width - padding * 2) / graphWidth;
+            const scaleY = (canvas.height - padding * 2) / graphHeight;
+            const scale = Math.min(scaleX, scaleY, 1.5);
+
+            transform.scale = scale;
+            transform.x = (canvas.width - (maxX + minX) * scale) / 2;
+            transform.y = (canvas.height - (maxY + minY) * scale) / 2;
+            draw();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(transform.x, transform.y);
+            ctx.scale(transform.scale, transform.scale);
+
+            const pathNodes = lastResult ? lastResult.path : null;
+            const visitedNodes = lastResult ? lastResult.visited : null;
+
+            // Draw edges
+            graph.edges.forEach(edge => {
+                const source = graph.nodes.find(n => n.name === edge.source);
+                const dest = graph.nodes.find(n => n.name === edge.dest);
+                if (!source || !dest) return;
+
+                // Path edge detection: adjacent in path
+                let isPathEdge = false;
+                if (pathNodes) {
+                    for (let i = 0; i < pathNodes.length - 1; i++) {
+                        if ((pathNodes[i] === edge.source && pathNodes[i+1] === edge.dest) ||
+                            (pathNodes[i] === edge.dest && pathNodes[i+1] === edge.source)) {
+                            isPathEdge = true;
+                            break;
+                        }
+                    }
+                }
+
+                ctx.strokeStyle = isPathEdge ? '#10b981' : '#cbd5e1';
+                ctx.lineWidth = isPathEdge ? 4 / transform.scale : 2 / transform.scale;
+                ctx.setLineDash(isPathEdge ? [] : [5 / transform.scale, 3 / transform.scale]);
+                
+                ctx.beginPath();
+                ctx.moveTo(source.x, source.y);
+                ctx.lineTo(dest.x, dest.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Edge weight
+                const midX = (source.x + dest.x) / 2;
+                const midY = (source.y + dest.y) / 2;
+                ctx.fillStyle = isPathEdge ? '#059669' : '#64748b';
+                ctx.font = `bold ${12 / transform.scale}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.fillText(edge.weight, midX, midY - 6 / transform.scale);
+            });
+
+            // Draw nodes
+            graph.nodes.forEach(node => {
+                const isPathNode = pathNodes && pathNodes.includes(node.name);
+                const isVisited = visitedNodes && visitedNodes.includes(node.name);
+                const isStart = pathNodes && pathNodes[0] === node.name;
+                const isEnd = pathNodes && pathNodes[pathNodes.length - 1] === node.name;
+
+                let color = '#4f46e5'; // Default primary
+                if (isStart) color = '#3b82f6';
+                if (isEnd) color = '#10b981';
+                else if (isPathNode) color = '#10b981';
+                else if (isVisited) color = '#f59e0b';
+
+                // Node shadow/glow
+                if (isPathNode) {
+                    ctx.shadowColor = 'rgba(16, 185, 129, 0.4)';
+                    ctx.shadowBlur = 15;
+                } else {
+                    ctx.shadowBlur = 0;
+                }
+
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, 22, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Node name
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Inter';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(node.name, node.x, node.y);
+            });
+
+            ctx.restore();
+        }
+
+        // Interaction
+        container.addEventListener('mousedown', e => {
+            isDragging = true;
+            lastMousePos = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mouseup', () => isDragging = false);
+        
+        window.addEventListener('mousemove', e => {
+            if (!isDragging) return;
+            const dx = e.clientX - lastMousePos.x;
+            const dy = e.clientY - lastMousePos.y;
+            transform.x += dx;
+            transform.y += dy;
+            lastMousePos = { x: e.clientX, y: e.clientY };
+            draw();
+        });
+
+        container.addEventListener('wheel', e => {
+            e.preventDefault();
+            const factor = e.deltaY > 0 ? 0.9 : 1.1;
+            
+            // Zoom at mouse position
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const newScale = transform.scale * factor;
+            if (newScale < 0.1 || newScale > 10) return;
+
+            transform.x = mouseX - (mouseX - transform.x) * factor;
+            transform.y = mouseY - (mouseY - transform.y) * factor;
+            transform.scale = newScale;
+            draw();
+        }, { passive: false });
+
+        function loadExample1() {
+            document.getElementById('nodes').value = 'A,B,C,D,E,F';
+            document.getElementById('edges').value = 'A-B:4,A-C:2,B-C:1,B-D:5,C-D:8,C-E:10,D-E:2,D-F:6,E-F:3';
+            document.getElementById('source').value = 'A';
+            document.getElementById('destination').value = 'F';
+            lastResult = null;
+            document.getElementById('resultPanel').classList.remove('show');
+            loadGraph();
+        }
+
+        function loadExample2() {
+            document.getElementById('nodes').value = 'S1,S2,S3,S4,S5';
+            document.getElementById('edges').value = 'S1-S2:10,S1-S3:25,S2-S3:5,S2-S4:15,S3-S4:8,S3-S5:20,S4-S5:12';
+            document.getElementById('source').value = 'S1';
+            document.getElementById('destination').value = 'S5';
+            lastResult = null;
+            document.getElementById('resultPanel').classList.remove('show');
+            loadGraph();
+        }
+
+        function loadGraph() {
+            graph = new DijkstraGraph();
+            const nodesInput = document.getElementById('nodes').value;
+            const edgesInput = document.getElementById('edges').value;
+
+            nodesInput.split(',').forEach(node => {
+                if (node.trim()) graph.addNode(node.trim());
+            });
+
+            edgesInput.split(',').forEach(edge => {
+                const parts = edge.trim().split('-');
+                if (parts.length === 2) {
+                    const source = parts[0].trim();
+                    const rest = parts[1].trim().split(':');
+                    const dest = rest[0].trim();
+                    const weight = parseInt(rest[1]) || 1;
+                    if (source && dest) graph.addEdge(source, dest, weight);
+                }
+            });
+
+            graph.layoutCircle(canvas.width, canvas.height);
+            autoFit();
+        }
+
+        function findShortestPath() {
+            const source = document.getElementById('source').value.trim();
+            const destination = document.getElementById('destination').value.trim();
+
+            if (!source || !destination) {
+                alert('Please enter source and destination nodes');
+                return;
+            }
+
+            loadGraph();
+            const result = graph.findPath(source, destination);
+
+            if (result.path.length === 0 || result.distance === Infinity) {
+                alert('No path found between ' + source + ' and ' + destination);
+                return;
+            }
+
+            lastResult = result;
+
+            document.getElementById('pathDisplay').innerHTML = `
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px;">OPTIMAL ROUTE</div>
+                ${result.path.join(' <span style="color:#cbd5e1">→</span> ')}
+            `;
+
+            const statsHtml = `
+                <div class="stat-card">
+                    <div class="val">${result.distance}</div>
+                    <div class="lab">Total Weight</div>
+                </div>
+                <div class="stat-card">
+                    <div class="val">${result.visited.length}</div>
+                    <div class="lab">Nodes Scanned</div>
+                </div>
+                <div class="stat-card">
+                    <div class="val">${result.path.length - 1}</div>
+                    <div class="lab">Total Hops</div>
+                </div>
+                <div class="stat-card">
+                    <div class="val">${graph.edges.length}</div>
+                    <div class="lab">Total Edges</div>
+                </div>
+            `;
+
+            document.getElementById('statsDisplay').innerHTML = statsHtml;
+            document.getElementById('resultPanel').classList.add('show');
+
+            draw();
+        }
+
+        function resetGraph() {
+            graph = new DijkstraGraph();
+            lastResult = null;
+            document.getElementById('resultPanel').classList.remove('show');
+            document.getElementById('nodes').value = '';
+            document.getElementById('edges').value = '';
+            document.getElementById('source').value = '';
+            document.getElementById('destination').value = '';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            transform = { x: 0, y: 0, scale: 1 };
+        }
+
+        function generateRandom() {
+            const nodeCount = 8;
+            const nodes = Array.from({ length: nodeCount }, (_, i) => String.fromCharCode(65 + i)).join(',');
+            document.getElementById('nodes').value = nodes;
+
+            let edges = [];
+            for (let i = 0; i < nodeCount; i++) {
+                // Ensure connectivity roughly
+                let target = (i + 1) % nodeCount;
+                let weight = Math.floor(Math.random() * 15) + 1;
+                edges.push(String.fromCharCode(65 + i) + '-' + String.fromCharCode(65 + target) + ':' + weight);
+                
+                // Add some random cross edges
+                if (Math.random() > 0.5) {
+                    let randTarget = Math.floor(Math.random() * nodeCount);
+                    if (randTarget !== i && randTarget !== target) {
+                        weight = Math.floor(Math.random() * 20) + 5;
+                        edges.push(String.fromCharCode(65 + i) + '-' + String.fromCharCode(65 + randTarget) + ':' + weight);
+                    }
+                }
+            }
+            document.getElementById('edges').value = edges.join(',');
+            document.getElementById('source').value = 'A';
+            document.getElementById('destination').value = String.fromCharCode(65 + nodeCount - 1);
+            lastResult = null;
+            document.getElementById('resultPanel').classList.remove('show');
+            loadGraph();
+        }
+
+        // Initialize
+        initCanvas();
+        loadExample1();
+    </script>
+</body>
+</html>
